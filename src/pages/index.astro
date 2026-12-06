@@ -1,10 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Headshot from "../assets/headshot.jpg";
-import CCC from "../assets/CCC.png";
-import pdcare from "../assets/pdcareconnection.png";
-import lofi from "../assets/lofi.png";
-import VLP from "../assets/VLP.png";
 
 import { Image } from "astro:assets";
 
@@ -19,21 +15,27 @@ allPosts.sort((a, b) =>
 
 <Layout title="Bryce Stabenow" activeLink="Home">
   <div class="flex flex-col items-center max-w-xl mx-auto">
-    <Image
-      src={Headshot}
-      class="rounded-full w-28 h-28 mb-4"
-      alt="A headshot image of me, Bryce Stabenow"
-      width={224}
-      quality={"max"}
-    />
-    <h1 class="text-xl text-center" style="text-wrap: balence;">
+    <div class="portrait mb-4">
+      <Image
+        src={Headshot}
+        class="rounded-full w-28 h-28"
+        alt="Bryce Stabenow"
+        width={224}
+        height={224}
+        quality="max"
+      />
+      <span class="portrait-orbit portrait-orbit--inner" aria-hidden="true"></span>
+      <span class="portrait-orbit portrait-orbit--outer" aria-hidden="true"></span>
+    </div>
+    <h1 class="text-xl text-center" style="text-wrap: balance;">
       I'm <strong>Bryce Stabenow</strong>, a software developer <br
         class="hidden sm:inline"
       />from St. Louis, MO.
     </h1>
     <p class="mt-2">
-      Most of the time you'll find me in front of a pile of code or reading up
-      on the latest news. I'm also a movie lover, a music fanatic, and a writer.
+      Most of the time you’ll find me in front of a pile of code. I write about
+      software and what I learn making things. I’m also a movie lover and a
+      music fanatic.
     </p>
   </div>
 
@@ -50,38 +52,86 @@ allPosts.sort((a, b) =>
       {allPosts.slice(0, 3).map((post) => <BlogCard post={post} />)}
     </ul>
   </div>
-
-  <div class="mt-24">
-    <h2 class="text-2xl font-extrabold mb-4">Recent Client Projects:</h2>
-    <div class="masonry">
-      <div class="grid">
-        <Image
-          src={VLP}
-          alt="A screenshot of VLP Skincare's website"
-          width={700}
-        />
-      </div>
-      <div class="grid">
-        <Image
-          src={lofi}
-          alt="A screenshot of LofiLift, a mobile workout application"
-          width={700}
-        />
-      </div>
-      <div class="grid">
-        <Image
-          src={pdcare}
-          alt="A screenshot of PD Care Connection, a website for Parkinson's disease awareness"
-          width={700}
-        />
-      </div>
-      <div class="grid">
-        <Image
-          src={CCC}
-          alt="A screenshot of Cadence Coffee Co's website"
-          width={700}
-        />
-      </div>
-    </div>
-  </div>
 </Layout>
+
+<style>
+  .portrait {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .portrait::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    opacity: .25;
+    z-index: -1;
+  }
+
+  .portrait-orbit {
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    transform: rotate(var(--rest));
+  }
+
+  .portrait-orbit::before,
+  .portrait-orbit--inner::after {
+    content: "";
+    position: absolute;
+    background: var(--theme-accent);
+  }
+
+  .portrait-orbit--inner {
+    --orbit-duration: 24s;
+    --rest: 43deg;
+  }
+
+  .portrait-orbit--inner::before {
+    top: 0;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 1px;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .portrait-orbit--inner::after {
+    bottom: 0;
+    left: 28%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    opacity: .65;
+  }
+
+  .portrait-orbit--outer {
+    inset: -12px;
+    --orbit-duration: 33s;
+    --orbit-direction: reverse;
+    --rest: 255deg;
+  }
+
+  .portrait-orbit--outer::before {
+    top: 0;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    opacity: .75;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .portrait-orbit {
+      animation: portrait-loop var(--orbit-duration) linear infinite;
+      animation-direction: var(--orbit-direction, normal);
+    }
+  }
+
+  @keyframes portrait-loop {
+    from { transform: rotate(var(--rest)); }
+    to { transform: rotate(calc(var(--rest) + 1turn)); }
+  }
+</style>
