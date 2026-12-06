@@ -1,7 +1,7 @@
 ---
 title: "CSS in the Age of Tailwind"
 pubDate: 2025-04-19
-description: ""
+description: "A case for rediscovering what plain CSS can do, even when Tailwind is your default."
 author: "Bryce Stabenow"
 image:
   url: "../../assets/css-gradient.jpg"

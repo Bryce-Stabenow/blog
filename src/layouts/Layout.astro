@@ -7,6 +7,14 @@ interface Props {
   activeLink: string;
   description?: string;
   keywords?: Array<string>;
+  article?: {
+    path: string;
+    image: string;
+    imageAlt: string;
+    imageWidth: number;
+    imageHeight: number;
+    publishedAt: Date;
+  };
 }
 
 const sidebarLinks = [
@@ -20,7 +28,11 @@ const sidebarLinks = [
   },
 ];
 
-const { title, description, keywords } = Astro.props;
+const { title, description, keywords, article } = Astro.props;
+const site = Astro.site ?? Astro.url;
+const pageDescription = description?.trim() || "The personal website of Bryce Stabenow";
+const socialUrl = new URL(article?.path ?? "/", site);
+const socialImage = new URL(article?.image ?? "/cover.png", site);
 const sideLinkClasses = "mb-8 md:mb-2 transition duration-100 ";
 const passiveLinkClasses = "hover:text-theme-accent text-theme-text";
 const activeLinkClasses = "text-theme-accent";
@@ -34,17 +46,29 @@ import { Icon } from "astro-icon/components";
     <meta charset="UTF-8" />
     <meta
       name="description"
-      content={description ?? "The personal website of Bryce Stabenow"}
+      content={pageDescription}
     />
     <meta
       name="keywords"
       content={keywords?.join(" ,") ??
         "Bryce Stabenow, Bryce Stabenow software dev, web developer blog, coding blog"}
     />
-    <meta property="og:title" content="Bryce Stabenow | Software Developer" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://bryce-stabenow.com" />
-    <meta property="og:image" content="https://bryce-stabenow.com/cover.png" />
+    <meta property="og:title" content={article ? title : "Bryce Stabenow | Software Developer"} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:url" content={socialUrl.href} />
+    <meta property="og:image" content={socialImage.href} />
+    {article && (
+      <>
+        <link rel="canonical" href={socialUrl.href} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content={String(article.imageWidth)} />
+        <meta property="og:image:height" content={String(article.imageHeight)} />
+        {article.imageAlt && <meta property="og:image:alt" content={article.imageAlt} />}
+        <meta property="article:published_time" content={article.publishedAt.toISOString()} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
 
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/jpeg" href="/favicon.png" />
