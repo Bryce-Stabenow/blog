@@ -1,5 +1,6 @@
 ---
 import { ViewTransitions } from "astro:transitions";
+import Logo from "../components/Logo.astro";
 import "../styles/global.css";
 
 interface Props {
@@ -32,7 +33,7 @@ const { title, description, keywords, article } = Astro.props;
 const site = Astro.site ?? Astro.url;
 const pageDescription = description?.trim() || "The personal website of Bryce Stabenow";
 const socialUrl = new URL(article?.path ?? "/", site);
-const socialImage = new URL(article?.image ?? "/cover.png", site);
+const socialImage = new URL(article?.image ?? "/cover-horizon-sun.png", site);
 const sideLinkClasses = "mb-8 md:mb-2 transition duration-100 ";
 const passiveLinkClasses = "hover:text-theme-accent text-theme-text";
 const activeLinkClasses = "text-theme-accent";
@@ -58,6 +59,14 @@ import { Icon } from "astro-icon/components";
     <meta property="og:type" content={article ? "article" : "website"} />
     <meta property="og:url" content={socialUrl.href} />
     <meta property="og:image" content={socialImage.href} />
+    {!article && (
+      <>
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1750" />
+        <meta property="og:image:height" content="720" />
+        <meta property="og:image:alt" content="Bryce Stabenow with the orange Horizon Sun logo" />
+      </>
+    )}
     {article && (
       <>
         <link rel="canonical" href={socialUrl.href} />
@@ -71,7 +80,11 @@ import { Icon } from "astro-icon/components";
     )}
 
     <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/jpeg" href="/favicon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-horizon-sun-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-horizon-sun-16.png" />
+    <link rel="icon" sizes="any" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title="Bryce Stabenow’s Blog" href="/rss.xml" />
     <meta name="generator" content={Astro.generator} />
@@ -102,10 +115,9 @@ import { Icon } from "astro-icon/components";
           class="gradient-border fill-bg min-h-16 min-w-16 flex items-center justify-center"
         >
           <a href="/" aria-label="Return to home page">
-            <Icon
-              name="tabler:hexagon-letter-s-filled"
+            <Logo
               size={48}
-              class="hover:text-theme-text transition duration-100 z-10 relative"
+              class="hover:opacity-80 transition duration-100 z-10 relative"
             /></a
           >
         </div>
@@ -133,6 +145,9 @@ import { Icon } from "astro-icon/components";
           class="max-h-[850px] h-full min-w-[270px] max-w-full py-12 px-6 flex flex-col justify-between items-end text-theme-text sticky top-0"
         >
           <div class="flex flex-col items-center w-full">
+            <a href="/" aria-label="Return to home page" class="hidden md:block mb-8">
+              <Logo size={72} class="hover:opacity-80 transition duration-100" />
+            </a>
             <nav class="flex justify-center w-full">
               <ul class="text-3xl md:text-xl font-bold">
                 {
