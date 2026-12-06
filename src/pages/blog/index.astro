@@ -19,5 +19,10 @@ allPosts.sort((a, b) =>
     <ul class="flex flex-col space-y-6">
       {allPosts.map((post) => <BlogCard post={post} />)}
     </ul>
-  </div>
+  </div>  
+  <a
+    href="/rss.xml"
+    data-astro-reload
+    class="w-full text-center mt-4 inline-block text-sm underline underline-offset-4 hover:text-theme-accent"
+  >Subscribe via RSS</a>
 </Layout>
