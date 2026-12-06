@@ -18,7 +18,7 @@ allPosts.sort((a, b) =>
     <div class="portrait mb-4">
       <Image
         src={Headshot}
-        class="rounded-full w-28 h-28"
+        class="portrait-image w-28 h-28"
         alt="Bryce Stabenow"
         width={224}
         height={224}
@@ -58,6 +58,13 @@ allPosts.sort((a, b) =>
   .portrait {
     position: relative;
     isolation: isolate;
+  }
+
+  .portrait-image {
+    display: block;
+    object-fit: cover;
+    /* The Windows 95 theme squares corners globally; keep this crop independent. */
+    border-radius: 50% !important;
   }
 
   .portrait::before {
