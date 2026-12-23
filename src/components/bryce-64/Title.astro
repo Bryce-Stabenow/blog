@@ -1,0 +1,47 @@
+---
+const letters = [
+  { pose: 'translate(12 41) rotate(-12)', color: 'red',
+    shape: 'M0 0H57L73 13V41L63 49L77 59V89L62 103H0ZM27 22V40H44L47 37V25L44 22ZM27 61V81H46L50 77V65L46 61Z' },
+  { pose: 'translate(102 20) rotate(-6)', color: 'gold',
+    shape: 'M0 0H59L77 16V54L61 66L83 100L51 105L32 69H27V104H0ZM27 23V46H45L50 42V27L45 23Z' },
+  { pose: 'translate(185 10) rotate(-1)', color: 'green',
+    shape: 'M0 2L31 0L47 38L64 0L95 3L62 65V107H32V65Z' },
+  { pose: 'translate(289 9) rotate(5)', color: 'blue',
+    shape: 'M20 0H66L82 17V38H53V29L48 24H34L29 29V75L34 80H49L54 75V65H82V88L65 105H19L0 87V19Z' },
+  { pose: 'translate(383 22) rotate(11)', color: 'red',
+    shape: 'M0 0H72V25H28V40H64V62H28V78H73V103H0Z' },
+  { pose: 'translate(464 20) rotate(-9) scale(.64)', color: 'gold',
+    shape: 'M18 0H71V23H35L28 30V40H61L78 56V89L62 105H16L0 89V20ZM28 61V80L32 84H47L51 80V65L47 61Z' },
+  { pose: 'translate(524 10) rotate(7) scale(.64)', color: 'gold',
+    shape: 'M32 0H72V56H84V79H72V104H45V79H0V56ZM24 56H46V21Z' },
+];
+const palette = {
+  red: ['#ff7351','#ff3025','#dc0623','#8f061b'],
+  gold: ['#fff77c','#ffdc16','#ff9b00','#b94c00'],
+  green: ['#a1ff6a','#35eb49','#08ae44','#00643a'],
+  blue: ['#7dfaff','#12c1ff','#1676ff','#0036a6'],
+};
+---
+<svg viewBox="-4 -6 600 185" role="img" aria-label="Bryce 64" fill-rule="evenodd" stroke-linejoin="round">
+  <defs>
+    {Object.entries(palette).map(([name, colors]) => (
+      <linearGradient id={name} x2="0" y2="1">
+        <stop stop-color={colors[0]} />
+        <stop offset=".38" stop-color={colors[1]} />
+        <stop offset="1" stop-color={colors[2]} />
+      </linearGradient>
+    ))}
+    {letters.map(({shape}, i) => <path id={'letter' + i} d={shape} />)}
+  </defs>
+  {letters.map(({pose, color}, i) => (
+    <g transform={pose}>
+      {[16, 9, 0].map(y => <use href={'#letter' + i} y={y} stroke="#070f38" stroke-width="13"/>)}
+      {[13, 9, 5].map(y => <use href={'#letter' + i} y={y} stroke={palette[color as keyof typeof palette][3]} stroke-width="4"/>)}
+      <use href={'#letter' + i} stroke={palette[color as keyof typeof palette][0]} stroke-width="4" />
+      <use href={'#letter' + i} y="2" fill={'url(#' + color + ')'} stroke={'url(#' + color + ')'} stroke-width="1.8"/>
+    </g>
+  ))}
+</svg>
+<style>
+  svg { width: 100%; overflow: visible; filter: drop-shadow(0 5px 0 #00064250); }
+</style>

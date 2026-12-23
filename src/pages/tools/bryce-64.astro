@@ -1,0 +1,131 @@
+---
+import '@fontsource/lilita-one/latin-400.css';
+import Title from '../../components/bryce-64/Title.astro';
+import hand from '../../components/bryce-64/hand.svg?url';
+import Sky from '../../components/bryce-64/Sky.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Grab, stretch, and squish Bryce Stabenow’s face in this retro 3D playground." />
+    <title>Bryce 64 | Bryce Stabenow</title>
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+  <body>
+    <main>
+      <Sky />
+      <h1><Title /></h1>
+      <canvas aria-label="Bryce's 3D face" aria-describedby="hint"></canvas>
+      <a href="/tools" aria-label="Back to Tools">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 3 12l8 8M4 12h17" /></svg>
+        Tools
+      </a>
+      <button id="fullscreen" hidden aria-label="Enter fullscreen" title="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+          <path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3" />
+        </svg>
+      </button>
+      <footer>
+        <p id="hint">
+          <img class="hand" alt="" src={hand} />
+          Drag to stretch!
+        </p>
+        <button id="reset" aria-keyshortcuts="r" title="Reset face (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.5 8.5 0 1 1 1 7M3 4v6h6" /></svg>
+          Reset
+        </button>
+      </footer>
+      <noscript>Enable JavaScript to play Bryce 64.</noscript>
+    </main>
+    <script>
+      import { start } from '../../components/bryce-64/game';
+
+      const full = document.querySelector<HTMLButtonElement>('#fullscreen')!;
+      full.hidden = !document.fullscreenEnabled;
+      full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      document.addEventListener('fullscreenchange', () => {
+        full.title = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+        full.setAttribute('aria-label', full.title);
+      });
+
+      const canvas = document.querySelector('canvas')!;
+      const reset = document.querySelector<HTMLButtonElement>('#reset')!;
+      if (canvas.getContext('webgl2', { alpha: true })) {
+        start(canvas, reset);
+      } else {
+        document.querySelector('#hint')!.textContent = 'Enable WebGL 2 to play Bryce 64.';
+        reset.hidden = true;
+      }
+    </script>
+  </body>
+</html>
+<style>
+  body { margin: 0; background:#10178f; }
+  main {
+    position:relative; height:100vh; height:100dvh; overflow:hidden; color:white;
+    font: 400 clamp(18px,2.7vmin,32px)/1 'Lilita One', sans-serif;
+    user-select:none; -webkit-user-select:none;
+    --inset:clamp(16px,3.6vmin,46px);
+    --ink:#07134c;
+  }
+  canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; image-rendering:pixelated }
+  canvas[data-grip="open"] { cursor:url('../../components/bryce-64/hand.svg') 14 3, grab }
+  canvas[data-grip="closed"] { cursor:url('../../components/bryce-64/grip.svg') 17 15, grabbing }
+  h1 { margin:0; position:absolute; left:50%; transform:translateX(-50%); top:3.4%; width:min(52vh,70%); width:min(52dvh,70%) }
+  button, a {
+    font:inherit; color:inherit; cursor:pointer; text-decoration:none; display:flex; align-items:center;
+    justify-content:center; gap:.36em; height:2.12em; border:.12em solid var(--ink);
+    border-radius:.64em; background:linear-gradient(#387aff,#1139bc);
+    box-shadow:inset 0 .11em #91c6ff, inset 0 -.12em #112c92, 0 .14em var(--ink);
+    text-shadow:0 .09em #0a226c; transition:transform .1s, filter .1s;
+  }
+  [hidden] { display:none }
+  button:hover,a:hover { transform:translateY(-2px); filter:brightness(1.15) }
+  button:active,a:active { transform:translateY(3px) }
+  :focus-visible { outline:3px solid white; outline-offset:6px }
+  button svg, a svg { width:1em; fill:none; stroke:currentColor; stroke-width:3.6; stroke-linecap:round; stroke-linejoin:round }
+  a,#fullscreen { position:absolute; top:var(--inset); font-size:max(.84em,18px) }
+  a { left:var(--inset); padding:0 .72em 0 .55em }
+  #fullscreen { right:var(--inset); width:2.12em; padding:0 }
+  #fullscreen svg { width:1.15em; stroke-width:3.2 }
+  :fullscreen #fullscreen path:first-child, :not(:fullscreen):root #fullscreen path:last-child { display:none }
+  footer {
+    pointer-events:none; position:absolute; left:50%; transform:translateX(-50%); bottom:6.6%; display:flex;
+    width:max-content; align-items:center; gap:1.3em; white-space:nowrap;
+  }
+  p { margin:0; display:flex; align-items:center; gap:.3em; font-size:1.25em;
+    -webkit-text-stroke:.16em var(--ink); paint-order:stroke fill; text-shadow:0 .13em var(--ink) }
+  .hand { width:1.34em; transform:rotate(-18deg); filter:drop-shadow(0 2px var(--ink)) }
+  #reset {
+    pointer-events:auto; background:linear-gradient(#ffef5a, #ffc018 76%); color:var(--ink); padding:0 .92em;
+    border-radius:2em; font-size:1.08em; text-shadow:0 .04em #fff792;
+    box-shadow:inset 0 .12em #fffda3,inset 0 -.12em #f29700,0 .16em var(--ink);
+  }
+  noscript { position:absolute; top:48%; width:100%; text-align:center }
+  @media (max-aspect-ratio: 4/5) {
+    h1 { top:7.4%; width:min(41dvh,81%) }
+    footer { bottom:7%; gap:.9em }
+  }
+  @media (max-aspect-ratio: 1/2) {
+    h1 { top:10% }
+    footer { bottom:9% }
+  }
+  @media (max-width: 570px) and (min-aspect-ratio: 4/5) {
+    h1 { width:min(52dvh, calc(100% - 220px)) }
+  }
+  @media (max-width: 480px) and (max-height: 700px) {
+    main { --inset:12px }
+    h1 { top:9.5%; width:min(36dvh,77%) }
+  }
+  @media (max-width: 380px) {
+    footer { font-size:4.55vw }
+  }
+  @media (max-height: 500px) {
+    main { font-size:15px; --inset:12px }
+    h1 { top:3.4%; width:min(52dvh, calc(100% - 216px)) }
+    footer { bottom:4% }
+  }
+</style>

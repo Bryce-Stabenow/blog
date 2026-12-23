@@ -15,16 +15,19 @@
     "@astrojs/sitemap": "^3.1.4",
     "@astrojs/tailwind": "^5.1.0",
     "@astrojs/vue": "^4.5.3",
+    "@fontsource/lilita-one": "^5.3.1",
     "astro": "^4.6.3",
     "astro-expressive-code": "^0.35.2",
     "astro-icon": "^1.1.0",
     "tailwindcss": "^3.4.3",
+    "three": "^0.181.2",
     "typescript": "^5.4.5",
     "vue": "^3.5.35"
   },
   "devDependencies": {
     "@iconify-json/fa6-solid": "^1.1.21",
     "@iconify-json/mdi": "^1.1.66",
-    "@iconify-json/tabler": "^1.1.110"
+    "@iconify-json/tabler": "^1.1.110",
+    "@types/three": "^0.181.0"
   }
 }
