@@ -28,7 +28,7 @@ function section(y: number) {
   return a.map((n, j) => n + (b[j] - n) * (y - a[0]) / (b[0] - a[0]));
 }
 
-function front(x: number, y: number) {
+export function front(x: number, y: number) {
   const [, radius, depth, center] = section(y);
   return center + (depth - center) * max(0, 1 - (x / radius) ** 2) ** .38;
 }
@@ -127,9 +127,9 @@ function hair(head: Group) {
   );
 }
 
-function beard(head: Group) {
+function beard(jaw: Group, head: Group) {
   // A continuous wrap around the jaw, with a bare patch below the lower lip.
-  head.add(surface(48, 10, (u, v) => {
+  jaw.add(surface(48, 10, (u, v) => {
     const a = (u - .5) * pi * 1.28;
     const t = abs(a);
     const line = -1.43 + .22 * exp(-((t / .14) ** 2)) +
@@ -164,26 +164,33 @@ function smile(head: Group) {
 }
 
 function nose(head: Group) {
-  const profile = [
-    [-.59,.04,1.25,.02],[-.55,.19,1.33,.17],[-.483,.315,1.39,.28],
-    [-.36,.35,1.45,.34],[-.215,.284,1.435,.293],[-.09,.205,1.348,.24],
-    [.16,.19,1.17,.26],[.37,.216,1.105,.192],[.57,.304,1.016,.24],[.73,.35,.96,.262],
+  // Cross sections from the fixed perimeter on the face out to the tip.
+  // Each row lists depth, then points up the right side from septum to bridge.
+  const sections = [
+    [1.11, 0,-.59, .13,-.56, .25,-.54, .355,-.50, .39,-.41, .36,-.31, .27,-.22, .20,-.06, .19,.17, .23,.48, 0,.73],
+    [1.25, 0,-.59, .13,-.56, .25,-.54, .35,-.49, .39,-.41, .35,-.31, .27,-.21, .20,-.07, .17,.16, .14,.46, 0,.54],
+    [1.34, 0,-.58, .13,-.55, .25,-.535,.35,-.49, .39,-.41, .35,-.32, .27,-.22, .205,-.09,.16,.09, .105,.21,0,.29],
+    [1.44, 0,-.57, .13,-.54, .24,-.52, .34,-.485,.37,-.41, .335,-.33,.27,-.22, .20,-.09, .15,.03, .09,.11, 0,.15],
+    [1.53, 0,-.55, .12,-.53, .22,-.49, .295,-.46,.33,-.39, .31,-.32, .26,-.23, .19,-.105,.14,-.03,.075,0, 0,.015],
+    [1.63, 0,-.52, .10,-.51, .19,-.48, .24,-.44, .27,-.38, .265,-.32,.22,-.23, .16,-.16, .10,-.12,.05,-.11,0,-.1],
+    [1.73, 0,-.47, .07,-.46, .12,-.44, .16,-.40, .18,-.36, .17,-.31, .15,-.27, .12,-.235,.08,-.21,.04,-.20,0,-.20],
   ];
-  head.add(surface(16, profile.length - 1, (u,v) => {
-    const [y,r,z,d] = profile[Math.round(v * (profile.length - 1))];
-    const a = (u - .5) * 2 * pi;
-    return [r * sin(a), y, z + d * cos(a)];
-  }, (_, y) => new Color(skin).lerp(new Color('#ff906f'), max(0, -y * 1.6)).multiplyScalar(1 - .27 * exp(-(((y - .4)/.25)**2))), 18));
-  for (const s of [-1,1]) {
-    head.add(oval([s*.247,-.41,1.355],[.137,.117,.168],'#ffa480'),
-      oval([s*.216,-.493,1.538],[.071,.033,.03],'#82382b',10,6));
+  const segments = sections[0].length - 3;
+  head.add(surface(segments, sections.length, (u, v) => {
+    if (v === 1) return [0, -.35, 1.79];
+    const ring = sections[Math.round(v * sections.length)];
+    const i = Math.round(Math.min(u, 1 - u) * segments);
+    return [(u < .5 ? 1 : -1) * ring[1 + 2 * i], ring[2 + 2 * i], ring[0]];
+  }, (_, y) => new Color(skin).lerp(new Color('#ff906f'), max(0, -y * 1.6))
+    .multiplyScalar(1 - .27 * exp(-(((y - .4)/.25)**2))), 18));
+  for (const side of [-1, 1]) {
+    head.add(oval([side*.208,-.495,1.54],[.066,.031,.028],'#82382b',10,6));
   }
 }
 
 function eye(head: Group, side: number) {
   const x = side * .59, y = .215;
   const lid = new Group(), iris = new Group();
-  // All layers are drawn in head space so they stretch with the surrounding skin.
   function lens(width: number, height: number, z: number, color: Paint) {
     return surface(24, 6, (u,v) => {
       const a = 2 * pi * u, dx = width * sin(a) * v;
@@ -191,9 +198,9 @@ function eye(head: Group, side: number) {
       return [x + dx, y + dy, front(x + dx,y + dy) + z + .149 * (1 - v * v)];
     }, color);
   }
-  lid.add(lens(.396,.322,.021,'#b65c40'), lens(.372,.287,.049,'#4a211d'),
-    lens(.36,.252,.077, (_,__,___,u,v) =>
-      new Color('#fffcf5').lerp(new Color('#a9a3b6'), max(0, cos(u * 2 * pi)) * v ** 4 * .86)));
+  const sclera = lens(.36,.252,.077, (_,__,___,u,v) =>
+    new Color('#fffcf5').lerp(new Color('#a9a3b6'), max(0, cos(u * 2 * pi)) * v ** 4 * .86));
+  lid.add(lens(.396,.322,.021,'#b65c40'), lens(.372,.287,.049,'#4a211d'), sclera);
   const cx = x - side * .052, cz = front(cx, y) + .206;
   iris.add(oval([cx,y+.022,cz],[.193,.204,.058],'#251824'),
     oval([cx,y+.022,cz+.014],[.158,.177,.062], (_,__,___,_u,v) =>
@@ -212,26 +219,34 @@ function eye(head: Group, side: number) {
   if (side > 0) {
     for (const p of brow) p[1] += .085 * sin(p[0] * pi);
   }
-  head.add(lock(brow, '#422119', .48));
-  return { lid, iris };
+  const eyebrow = lock(brow, '#422119', .48);
+  head.add(eyebrow);
+  // Each lens starts at its center. Blink about its deformed height.
+  const centerY = () => sclera.geometry.attributes.position.getY(0);
+  return { lid, iris, eyebrow, centerY };
 }
 
 export function createPortrait() {
   const head = new Group();
-  head.add(surface(40, skull.length - 1, (u,v) => {
+  const jaw = new Group(), noseGroup = new Group();
+  const hairGroup = new Group();
+  jaw.add(surface(40, skull.length - 1, (u,v) => {
     const a = (u - .5) * pi * 2;
     const [y,r,d,c] = skull[Math.round(v * (skull.length - 1))];
     return [r * sin(a), y, c + (d - c) * Math.sign(cos(a)) * abs(cos(a)) ** .76];
   }, complexion));
-  for (const s of [-1,1]) {
-    head.add(oval([s*1.294,-.227,.03],[.273,.439,.205],'#ffa478'),
+  const ears = [-1, 1].map(s => {
+    const ear = new Group();
+    ear.add(oval([s*1.294,-.227,.03],[.273,.439,.205],'#ffa478'),
       oval([s*1.36,-.224,.171],[.145,.28,.058],'#ce624d'),
       oval([s*1.309,-.306,.214],[.099,.173,.06],'#ff986f'));
-  }
-  hair(head);
-  beard(head);
+    return ear;
+  });
+  hair(hairGroup);
+  beard(jaw, head);
   smile(head);
-  nose(head);
+  nose(noseGroup);
+  head.add(jaw, ...ears, hairGroup, noseGroup);
   const eyes = [eye(head, -1), eye(head, 1)];
-  return { head, eyes };
+  return { head, eyes, ears, jaw, nose: noseGroup, hair: hairGroup };
 }

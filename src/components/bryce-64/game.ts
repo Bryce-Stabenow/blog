@@ -1,7 +1,8 @@
 import {
-  DirectionalLight, HemisphereLight, Mesh, OrthographicCamera, Raycaster, Scene,
-  Vector2, Vector3, WebGLRenderer,
+  DirectionalLight, HemisphereLight, OrthographicCamera, Raycaster, Scene,
+  Vector2, WebGLRenderer,
 } from 'three';
+import { type Control, createControls } from './controls';
 import { createPortrait } from './portrait';
 
 export function start(canvas: HTMLCanvasElement, reset: HTMLButtonElement) {
@@ -9,7 +10,9 @@ export function start(canvas: HTMLCanvasElement, reset: HTMLButtonElement) {
   const scene = new Scene();
   const camera = new OrthographicCamera(-4, 4, 4, -4, .1, 30);
   camera.position.set(0, .31, 12);
-  const { head, eyes } = createPortrait();
+  const portrait = createPortrait();
+  const { head, eyes } = portrait;
+  const { controls, pick } = createControls(portrait);
   scene.add(head, new HemisphereLight(0xfff9f6, 0xffc1ca, 1.39));
   function light(color: number, intensity: number, x: number, y: number, z: number) {
     const light = new DirectionalLight(color, intensity);
@@ -36,81 +39,41 @@ export function start(canvas: HTMLCanvasElement, reset: HTMLButtonElement) {
   size();
   new ResizeObserver(size).observe(canvas);
 
-  const parts: { mesh: Mesh; rest: Float32Array; from: Float32Array; weights: Float32Array }[] = [];
-  head.traverse(mesh => {
-    if (!(mesh instanceof Mesh)) return;
-    const positions = mesh.geometry.attributes.position;
-    parts.push({ mesh, rest: positions.array.slice(), from: positions.array.slice(),
-      weights: new Float32Array(positions.count) });
-  });
-
   const ray = new Raycaster();
   const pointer = new Vector2(), gaze = new Vector2();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let drag: { id: number; x: number; y: number } | undefined;
-  let restoring = -1;
-  let stretched = false;
-  function pick(e: PointerEvent) {
+  let drag: { id: number; control: Control; origin: Vector2; start: Vector2 } | undefined;
+  let restoring: { time: number; offsets: Vector2[] } | undefined;
+
+  function target(e: PointerEvent) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((e.clientX - rect.left) / rect.width * 2 - 1,
       1 - (e.clientY - rect.top) / rect.height * 2);
     ray.setFromCamera(pointer, camera);
-    return ray.intersectObject(head)[0];
+    return pick(ray.intersectObject(head)[0]);
   }
+
   canvas.addEventListener('pointerdown', e => {
     if (drag || e.button !== 0) return;
-    const hit = pick(e);
-    if (!hit) return;
-    restoring = -1;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    const control = target(e);
+    if (!control) return;
+    restoring = undefined;
+    drag = { id: e.pointerId, control, origin: control.offset.clone(), start: new Vector2(e.clientX, e.clientY) };
     canvas.setPointerCapture(e.pointerId);
     canvas.dataset.grip = 'closed';
-
-    // Weight all layers in the same coordinate system. Give each feature a
-    // soft boundary so the hair, eyes and skin can't be peeled off separately.
-    const center = head.worldToLocal(hit.point.clone());
-    const vertex = new Vector3();
-    for (const { mesh, from, weights } of parts) {
-      from.set(mesh.geometry.attributes.position.array);
-      for (let i = 0; i < weights.length; i++) {
-        vertex.fromArray(from, i * 3).sub(center);
-        vertex.z *= .46;
-        weights[i] = 1 / (1 + (vertex.length() / .51) ** 3);
-      }
-    }
   });
 
-  function deform(dx: number, dy: number, restore?: number) {
-    const lift = Math.hypot(dx, dy) * .14;
-    for (const { mesh, from, rest, weights } of parts) {
-      const geometry = mesh.geometry;
-      const pos = geometry.attributes.position;
-      for (let i = 0; i < weights.length; i++) {
-        const j = i * 3;
-        if (restore !== undefined) {
-          for (let k = j; k < j + 3; k++) pos.array[k] = rest[k] + restore * (from[k] - rest[k]);
-        } else {
-          pos.array[j] = from[j] + dx * weights[i];
-          pos.array[j + 1] = from[j + 1] + dy * weights[i];
-          pos.array[j + 2] = from[j + 2] + lift * weights[i];
-        }
-      }
-      pos.needsUpdate = true;
-      geometry.computeVertexNormals();
-      geometry.computeBoundingSphere();
-    }
-  }
   canvas.addEventListener('pointermove', e => {
     if (!drag) {
-      canvas.dataset.grip = pick(e) ? 'open' : '';
+      if (e.buttons) return;
+      canvas.dataset.grip = target(e) ? 'open' : '';
       return;
     }
     if (e.pointerId !== drag.id) return;
-    const x = (e.clientX - drag.x) / scale, y = (drag.y - e.clientY) / scale;
-    const limit = Math.max(1, Math.hypot(x,y) / 2.2);
-    stretched = true;
-    deform(x / limit, y / limit);
+    const { control, origin, start } = drag;
+    control.move(origin.x + (e.clientX - start.x) / scale, origin.y + (start.y - e.clientY) / scale);
   });
+
   function release(e: PointerEvent) {
     if (drag?.id !== e.pointerId) return;
     drag = undefined;
@@ -125,9 +88,7 @@ export function start(canvas: HTMLCanvasElement, reset: HTMLButtonElement) {
       drag = undefined;
       delete canvas.dataset.grip;
     }
-    for (const { mesh, from } of parts) from.set(mesh.geometry.attributes.position.array);
-    stretched = false;
-    restoring = performance.now();
+    restoring = { time: performance.now(), offsets: controls.map(c => c.offset.clone()) };
   }
   reset.addEventListener('click', resetFace);
   window.addEventListener('keydown', e => {
@@ -139,23 +100,27 @@ export function start(canvas: HTMLCanvasElement, reset: HTMLButtonElement) {
     const dt = Math.min((time - previous) / 1000, .1);
     previous = time;
     const t = reduced.matches ? 0 : time / 1000;
-    if (restoring >= 0) {
-      const progress = Math.max(0, (time - restoring) / 520);
+    if (restoring) {
+      const { offsets } = restoring;
+      const progress = Math.max(0, (time - restoring.time) / 520);
       const done = progress >= 1 || reduced.matches;
-      deform(0, 0, done ? 0 : Math.cos(progress * 10) * (1 - progress) ** 4);
-      if (done) restoring = -1;
+      const amount = done ? 0 : Math.cos(progress * 10) * (1 - progress) ** 4;
+      offsets.forEach(({ x, y }, i) => {
+        if (x || y) controls[i].move(x * amount, y * amount);
+      });
+      if (done) restoring = undefined;
     }
     if (!drag) {
       gaze.lerp(pointer, 1 - Math.exp(-8 * dt));
+      if (gaze.distanceToSquared(pointer) < .000001) gaze.copy(pointer);
       head.rotation.set(-gaze.y * .12 + .022 * Math.sin(t * 1.4),
         gaze.x * .29 + .055 * Math.sin(t * .87), .018 * Math.sin(t * 1.2));
       head.position.y = .046 * Math.sin(t * 1.87);
     }
-    // A blink about the resting eye line would snap a stretched eye back down.
-    const blink = stretched || drag ? 0 : Math.max(0, 1 - Math.abs(t % 4.2 - 3.9) * 11);
-    for (const { lid, iris } of eyes) {
+    const blink = drag ? 0 : Math.max(0, 1 - Math.abs(t % 4.2 - 3.9) * 11);
+    for (const { lid, iris, centerY } of eyes) {
       lid.scale.y = iris.scale.y = 1 - .94 * blink;
-      lid.position.y = .215 * (1 - lid.scale.y);
+      lid.position.y = centerY() * (1 - lid.scale.y);
       iris.position.set(gaze.x * .083, lid.position.y + gaze.y * .032 * lid.scale.y, 0);
     }
     renderer.render(scene, camera);
